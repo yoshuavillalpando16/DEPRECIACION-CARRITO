@@ -1,0 +1,559 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Caso: Carrito de Hot Dogs - Depreciación Interactiva</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #12121e;
+            --card-bg: #1e1e2f;
+            --accent-yellow: #ffcc00;
+            --accent-red: #ff4757;
+            --accent-blue: #00d2ff;
+            --accent-green: #2ed573;
+            --text-color: #ffffff;
+            --text-muted: #a0a0c0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        /* Contenedor Principal */
+        .presentation-container {
+            width: 95%;
+            max-width: 1000px;
+            height: 640px;
+            background-color: var(--card-bg);
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.6);
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Diapositivas */
+        .slide {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 84%;
+            padding: 30px;
+            opacity: 0;
+            transform: scale(0.95);
+            transition: all 0.4s ease-in-out;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            pointer-events: none;
+        }
+
+        .slide.active {
+            opacity: 1;
+            transform: scale(1);
+            pointer-events: auto;
+        }
+
+        /* Animaciones e Íconos */
+        .animated-icon {
+            font-size: 3.5rem;
+            margin: 10px;
+            display: inline-block;
+        }
+
+        .bounce { animation: bounce 2s infinite; }
+        .pulse { animation: pulse 1.5s infinite; }
+        .float { animation: float 3s ease-in-out infinite; }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {transform: translateY(0);}
+            40% {transform: translateY(-20px);}
+            60% {transform: translateY(-10px);}
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes float {
+            0% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(5deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
+        }
+
+        /* Tipografía */
+        h1 { color: var(--accent-yellow); font-size: 2.2rem; margin-bottom: 10px; text-shadow: 0 0 10px rgba(255,204,0,0.3); }
+        h2 { color: var(--accent-blue); font-size: 1.8rem; margin-bottom: 15px; }
+        h3 { color: var(--accent-yellow); font-size: 1.3rem; margin-bottom: 8px; }
+        p { font-size: 1.05rem; line-height: 1.5; color: #e0e0e0; }
+
+        /* Tarjetas de Contenido */
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 5px solid var(--accent-yellow);
+            text-align: left;
+            backdrop-filter: blur(5px);
+        }
+
+        /* Contenedor del Gráfico */
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 800px;
+            height: 320px;
+            margin-top: 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 12px;
+            padding: 15px;
+        }
+
+        /* Tablas */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: center;
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+        }
+
+        th { background-color: var(--accent-blue); color: #000; font-weight: bold; }
+
+        /* Barra de Menú Directo de Diapositivas */
+        .nav-menu {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px;
+            background: rgba(0,0,0,0.4);
+            width: 100%;
+            overflow-x: auto;
+        }
+
+        .nav-tab {
+            background: rgba(255,255,255,0.1);
+            color: var(--text-muted);
+            border: none;
+            padding: 8px 14px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 600;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .nav-tab:hover, .nav-tab.active {
+            background: var(--accent-blue);
+            color: #000;
+            box-shadow: 0 0 10px rgba(0,210,255,0.5);
+        }
+
+        .nav-tab.share-tab {
+            background: rgba(46, 213, 115, 0.2);
+            color: var(--accent-green);
+            border: 1px solid var(--accent-green);
+        }
+
+        .nav-tab.share-tab:hover {
+            background: var(--accent-green);
+            color: #000;
+            box-shadow: 0 0 10px rgba(46, 213, 115, 0.5);
+        }
+
+        /* Controles Inferiores */
+        .controls {
+            height: 10%;
+            width: 100%;
+            background: rgba(0,0,0,0.6);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 25px;
+        }
+
+        .btn {
+            background-color: var(--accent-yellow);
+            color: #000;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .btn:hover {
+            background-color: #ffe066;
+            transform: scale(1.05);
+            box-shadow: 0 0 10px rgba(255,204,0,0.4);
+        }
+
+        .btn:disabled {
+            background-color: #444;
+            color: #888;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .btn-share {
+            background-color: var(--accent-green);
+            color: #000;
+        }
+
+        .btn-share:hover {
+            background-color: #55efc4;
+            box-shadow: 0 0 10px rgba(46, 213, 115, 0.4);
+        }
+
+        .counter {
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        /* Enlaces */
+        a {
+            color: var(--accent-yellow);
+            text-decoration: none;
+        }
+        a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="presentation-container">
+
+    <!-- Menú Rápido de Navegación por Enlaces/Pestañas -->
+    <div class="nav-menu">
+        <button class="nav-tab active" onclick="goToSlide(0)">1. Inicio 🌭</button>
+        <button class="nav-tab" onclick="goToSlide(1)">2. Activos 🛒</button>
+        <button class="nav-tab" onclick="goToSlide(2)">3. Cálculos 🧮</button>
+        <button class="nav-tab" onclick="goToSlide(3)">4. Tabla Proyección 📊</button>
+        <button class="nav-tab" onclick="goToSlide(4)">5. Gráfica Animada 📈</button>
+        <button class="nav-tab" onclick="goToSlide(5)">6. Puntos Clave 💡</button>
+        <button class="nav-tab" onclick="goToSlide(6)">7. Fuentes 🔗</button>
+        <button class="nav-tab share-tab" onclick="compartirContenido()">Compartir 📤</button>
+    </div>
+
+    <!-- Slide 1: Inicio -->
+    <div class="slide active">
+        <h1>ACTIVIDAD INTERACTIVA EN EQUIPOS</h1>
+        <h3>Caso: Carrito de Hot Dogs</h3>
+        <p>Cálculo de Depreciación Anual en Línea Recta y Proyección del Valor en Libros a 4 Años.</p>
+        <div style="margin: 15px 0;">
+            <span class="animated-icon bounce">🌭</span>
+            <span class="animated-icon float">🛒</span>
+            <span class="animated-icon pulse">🔥</span>
+        </div>
+        <p style="color: var(--accent-yellow); font-weight: bold; font-size: 1.2rem;">¡Hot Dogs Recién Hechos & Freidora en Acción!</p>
+    </div>
+
+    <!-- Slide 2: Activos -->
+    <div class="slide">
+        <h2>1. Información de los Activos</h2>
+        <div class="grid-2">
+            <div class="card">
+                <h3>🌭 Activo 1: Carrito Principal</h3>
+                <p><strong>Costo Original:</strong> $10,000 USD</p>
+                <p><strong>Valor Salvamento:</strong> $1,500 USD</p>
+                <p><strong>Vida Útil:</strong> 4 años</p>
+            </div>
+            <div class="card" style="border-left-color: var(--accent-red);">
+                <h3>🔥 Activo 2: Freidora Portátil</h3>
+                <p><strong>Costo Original:</strong> $8,500 USD</p>
+                <p><strong>Valor Salvamento:</strong> $1,200 USD</p>
+                <p><strong>Vida Útil:</strong> 4 años</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slide 3: Cálculos -->
+    <div class="slide">
+        <h2>2. Cálculo de Depreciación Anual</h2>
+        <p style="margin-bottom: 10px;"><strong>FÓRMULA LÍNEA RECTA:</strong> (Costo Original - Valor Salvamento) / Vida Útil</p>
+        <div class="grid-2">
+            <div class="card">
+                <p><strong>Depreciación Carrito:</strong></p>
+                <p>($10,000 - $1,500) / 4 = <span style="color:var(--accent-yellow); font-weight:bold;">$2,125 USD/año</span></p>
+            </div>
+            <div class="card" style="border-left-color: var(--accent-red);">
+                <p><strong>Depreciación Freidora:</strong></p>
+                <p>($8,500 - $1,200) / 4 = <span style="color:var(--accent-yellow); font-weight:bold;">$1,825 USD/año</span></p>
+            </div>
+        </div>
+        <div class="card" style="margin-top: 15px; width: 100%; border-left-color: var(--accent-blue); text-align: center;">
+            <p><strong>DEPRECIACIÓN TOTAL COMBINADA:</strong></p>
+            <p style="color: var(--accent-yellow); font-size: 1.4rem; font-weight: bold;">$2,125 + $1,825 = $3,950 USD / año</p>
+        </div>
+    </div>
+
+    <!-- Slide 4: Tabla -->
+    <div class="slide">
+        <h2>Proyección del Valor en Libros (Tabla)</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Año</th>
+                    <th>Valor Carrito</th>
+                    <th>Valor Freidora</th>
+                    <th>Valor Combinado</th>
+                    <th>Dep. Acumulada</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr><td>Año 0 (Compra)</td><td>$10,000</td><td>$8,500</td><td><strong>$18,500</strong></td><td>$0</td></tr>
+                <tr><td>Año 1</td><td>$7,875</td><td>$6,675</td><td><strong>$14,550</strong></td><td>$3,950</td></tr>
+                <tr><td>Año 2</td><td>$5,750</td><td>$4,850</td><td><strong>$10,600</strong></td><td>$7,900</td></tr>
+                <tr><td>Año 3</td><td>$3,625</td><td>$3,025</td><td><strong>$6,650</strong></td><td>$11,850</td></tr>
+                <tr><td>Año 4 (Final)</td><td>$1,500</td><td>$1,200</td><td><strong style="color:var(--accent-yellow);">$2,700</strong></td><td>$15,800</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Slide 5: Gráfica Animada Integrada -->
+    <div class="slide">
+        <h2>3. Gráfica de Depreciación Animada 📈</h2>
+        <p style="font-size: 0.95rem; color: var(--text-muted);">El trazo se anima en tiempo real mostrando la caída gradual del valor en libros.</p>
+        
+        <div class="chart-container">
+            <canvas id="depreciationChart"></canvas>
+        </div>
+
+        <button class="btn" style="margin-top: 12px; font-size: 0.85rem;" onclick="animateChart()">▶️ Re-animar Gráfica 🌭</button>
+    </div>
+
+    <!-- Slide 6: Puntos Clave -->
+    <div class="slide">
+        <h2>Puntos Clave para la Presentación</h2>
+        <div class="card" style="margin-bottom: 10px;">
+            <p><strong>1. Inversión Inicial Total:</strong> $18,500 USD en equipamiento ($10,000 Carrito + $8,500 Freidora).</p>
+        </div>
+        <div class="card" style="margin-bottom: 10px; border-left-color: var(--accent-red);">
+            <p><strong>2. Gasto Anual de Depreciación:</strong> $3,950 USD al año ($2,125 carrito + $1,825 freidora).</p>
+        </div>
+        <div class="card" style="border-left-color: var(--accent-blue);">
+            <p><strong>3. Valor Residual de Rescate:</strong> $2,700 USD recuperables tras los 4 años de vida útil ($1,500 + $1,200).</p>
+        </div>
+    </div>
+
+    <!-- Slide 7: Fuentes -->
+    <div class="slide">
+        <h2>Fuentes e Imágenes</h2>
+        <div class="card" style="width: 100%; margin-bottom: 15px;">
+            <p><strong>Imagen Carrito de Hot Dogs:</strong></p>
+            <p><a href="https://pajaronian.com/wp-content/uploads/2020/08/hot-dog-lady-web.jpg" target="_blank">🔗 Enlace a pajaronian.com</a></p>
+        </div>
+        <div class="card" style="width: 100%; border-left-color: var(--accent-red);">
+            <p><strong>Imagen Freidora Comercial:</strong></p>
+            <p><a href="http://www.atlanticse.com/cdn/shop/collections/commercial_deep_fryer_15e13795-ee21-419d-8447-40c13948096d.png?v=1782233232" target="_blank">🔗 Enlace a atlanticse.com</a></p>
+        </div>
+    </div>
+
+    <!-- Barra Inferior -->
+    <div class="controls">
+        <button class="btn" id="prevBtn" onclick="changeSlide(-1)" disabled>Anterior</button>
+        <span class="counter" id="slideCounter">Diapositiva 1 de 7</span>
+        <button class="btn btn-share" onclick="compartirContenido()">Compartir 📤</button>
+        <button class="btn" id="nextBtn" onclick="changeSlide(1)">Siguiente</button>
+    </div>
+
+</div>
+
+<script>
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.slide');
+    const tabs = document.querySelectorAll('.nav-tab');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const slideCounter = document.getElementById('slideCounter');
+    let chartInstance = null;
+
+    // Nombres descriptivos para compartir cada diapositiva
+    const titulosDiapositivas = [
+        "Caso: Carrito de Hot Dogs",
+        "Información de los Activos",
+        "Cálculo de Depreciación Anual",
+        "Proyección del Valor en Libros",
+        "Gráfica de Depreciación Animada",
+        "Puntos Clave de la Presentación",
+        "Fuentes y Referencias"
+    ];
+
+    function goToSlide(index) {
+        currentSlide = index;
+        updateSlides();
+    }
+
+    function changeSlide(direction) {
+        currentSlide += direction;
+        if (currentSlide < 0) currentSlide = 0;
+        if (currentSlide >= slides.length) currentSlide = slides.length - 1;
+        updateSlides();
+    }
+
+    function updateSlides() {
+        slides.forEach((slide, index) => {
+            slide.classList.remove('active');
+            if (index === currentSlide) {
+                slide.classList.add('active');
+            }
+        });
+
+        tabs.forEach((tab, index) => {
+            if (index === currentSlide) {
+                tab.classList.add('active');
+            } else {
+                tab.classList.remove('active');
+            }
+        });
+
+        slideCounter.textContent = `Diapositiva ${currentSlide + 1} de ${slides.length}`;
+        prevBtn.disabled = currentSlide === 0;
+        nextBtn.disabled = currentSlide === slides.length - 1;
+
+        // Renderizar o animar la gráfica al llegar a la diapositiva 5 (índice 4)
+        if (currentSlide === 4) {
+            setTimeout(initChart, 200);
+        }
+    }
+
+    function initChart() {
+        const ctx = document.getElementById('depreciationChart').getContext('2d');
+        
+        if (chartInstance) {
+            chartInstance.destroy();
+        }
+
+        chartInstance = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: ['Año 0', 'Año 1', 'Año 2', 'Año 3', 'Año 4'],
+                datasets: [{
+                    label: 'Valor Total Combinado ($)',
+                    data: [18500, 14550, 10600, 6650, 2700],
+                    borderColor: '#00d2ff',
+                    backgroundColor: 'rgba(0, 210, 255, 0.15)',
+                    borderWidth: 4,
+                    fill: true,
+                    tension: 0.1,
+                    pointBackgroundColor: '#ffcc00',
+                    pointBorderColor: '#ffffff',
+                    pointRadius: 7,
+                    pointHoverRadius: 10
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                animation: {
+                    duration: 2000,
+                    easing: 'easeInOutQuart'
+                },
+                plugins: {
+                    legend: {
+                        labels: { color: '#ffffff', font: { size: 13 } }
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return ' Valor en Libros: $' + context.raw.toLocaleString() + ' USD';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        ticks: { color: '#a0a0c0' },
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' }
+                    },
+                    y: {
+                        ticks: { color: '#a0a0c0' },
+                        grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                        min: 0,
+                        max: 20000
+                    }
+                }
+            }
+        });
+    }
+
+    function animateChart() {
+        if (chartInstance) {
+            chartInstance.reset();
+            chartInstance.update();
+        }
+    }
+
+    // Función para compartir el contenido/enlace de la diapositiva activa
+    async function compartirContenido() {
+        const datosCompartir = {
+            title: `Caso Depreciación: ${titulosDiapositivas[currentSlide]}`,
+            text: `Mira la sección "${titulosDiapositivas[currentSlide]}" de la presentación interactiva sobre el Caso del Carrito de Hot Dogs.`,
+            url: window.location.href
+        };
+
+        if (navigator.share) {
+            try {
+                await navigator.share(datosCompartir);
+            } catch (error) {
+                console.log("Error o cancelación al compartir:", error);
+            }
+        } else {
+            // Copia la URL actual al portapapeles si el navegador no admite Web Share
+            navigator.clipboard.writeText(window.location.href).then(() => {
+                alert("¡Enlace copiado al portapapeles para compartir!");
+            }).catch(err => {
+                console.error("Error al copiar: ", err);
+            });
+        }
+    }
+
+    // Navegación por teclado
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') changeSlide(1);
+        if (e.key === 'ArrowLeft') changeSlide(-1);
+    });
+</script>
+
+</body>
+</html>
